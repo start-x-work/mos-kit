@@ -1,9 +1,12 @@
 {
   "name": "@start-x-work/mos-kit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": false,
   "type": "module",
   "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22"
+  },
   "description": "Shared kit for Marketing-OS OSS toolkits (read-only platform base, AI abstraction)",
   "repository": {
     "type": "git",
@@ -26,7 +29,8 @@
   },
   "files": [
     "dist",
-    "schema"
+    "schema",
+    "NOTICE"
   ],
   "scripts": {
     "build": "tsup src/index.ts --format esm,cjs --dts --clean",

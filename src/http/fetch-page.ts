@@ -1,5 +1,6 @@
 import * as cheerio from "cheerio";
-import { FetchError } from "../errors";
+import { CliError, FetchError } from "../errors";
+import { fetchFollowingPublicRedirects } from "./safe-fetch";
 
 export interface FetchedPage {
   url: string;
@@ -8,14 +9,31 @@ export interface FetchedPage {
   $: cheerio.CheerioAPI;
 }
 
-export async function fetchPage(url: string): Promise<FetchedPage> {
+export interface FetchPageOptions {
+  /** Local development only. Default refuses private, loopback, and link-local hosts. */
+  allowPrivateHosts?: boolean;
+}
+
+function pageInit(): RequestInit {
+  return {
+    headers: { "User-Agent": "mos-bot/1.0 (+https://marketing-os.jp)" },
+    signal: AbortSignal.timeout(15_000),
+  };
+}
+
+export async function fetchPage(
+  url: string,
+  options: FetchPageOptions = {},
+): Promise<FetchedPage> {
   let res: Response;
   try {
-    res = await fetch(url, {
-      headers: { "User-Agent": "mos-bot/1.0 (+https://marketing-os.jp)" },
-      signal: AbortSignal.timeout(15_000),
-    });
+    res = options.allowPrivateHosts
+      ? await fetch(url, pageInit())
+      : await fetchFollowingPublicRedirects(url, pageInit(), {
+          allowHttp: true,
+        });
   } catch (error) {
+    if (error instanceof CliError) throw error;
     throw new FetchError(
       url,
       0,
