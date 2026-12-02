@@ -1,0 +1,27 @@
+name: Quarterly review
+
+# 3・6・9・12 月の 1 日に、見直しの Issue を立てる。鍵は使わない。
+# pull_request では動かない。
+on:
+  schedule:
+    - cron: "0 0 1 3,6,9,12 *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open the quarterly review issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TITLE="四半期の見直し $(date -u +%Y-%m-%d)"
+          gh issue create --title "$TITLE" --body-file .github/quarterly-review.md

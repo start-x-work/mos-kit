@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 — 2026-12-02
+
+`mos-kit doctor`（`--live` を付けたときだけ各社へ 1 回 GET）を足した。鍵の値は出さない。週 1 回の workflow は、使えない接続先があるときだけ Issue を立てる。PR からは動かない。四半期の見直し Issue も、鍵なしで立つ。
+
+Added `mos-kit doctor`. It calls a provider only with `--live`, and it never prints a key. The weekly workflow opens an issue only when a configured provider is unusable, and it does not run on pull requests.
+
 ## 0.3.0 — 2026-12-01
 
 AI のモデル名を `src/ai/models.ts` に集め、引数と環境変数で差し替えられるようにした。既定の名前は、その日の各社の公式文書に合わせた（Gemini の生成は `gemini-3.5-flash-lite`、埋め込みは `gemini-embedding-2`、OpenAI の生成は `gpt-6-luna`、Anthropic は `claude-haiku-5-5`）。モデルが使えない応答では、鍵や本文を出さずに差し替えの環境変数を案内する。
