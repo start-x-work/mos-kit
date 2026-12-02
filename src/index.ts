@@ -1,5 +1,11 @@
 export * from "./ai";
 export * from "./decision-record";
+export {
+  type DoctorCheck,
+  type DoctorReport,
+  doctorFailed,
+  runDoctor,
+} from "./doctor";
 export * from "./errors";
 export {
   type FetchedPage,
