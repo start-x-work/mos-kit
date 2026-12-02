@@ -1,4 +1,11 @@
 import { AIError } from "../errors";
+import {
+  isModelUnavailable,
+  MODEL_ENV,
+  modelUnavailableMessage,
+  type ProviderModelOverrides,
+  resolveModelName,
+} from "./models";
 import type { AIProvider, CompleteOptions } from "./provider";
 
 function readEnv(name: string): string | undefined {
@@ -10,13 +17,19 @@ function readEnv(name: string): string | undefined {
 
 export class AnthropicProvider implements AIProvider {
   private apiKey: string;
+  private completeModel: string;
 
-  constructor(apiKey?: string) {
+  constructor(apiKey?: string, models: ProviderModelOverrides = {}) {
     const resolved = apiKey ?? readEnv("ANTHROPIC_API_KEY");
     if (!resolved) {
       throw new AIError("ANTHROPIC_API_KEY is required");
     }
     this.apiKey = resolved;
+    this.completeModel = resolveModelName(
+      "anthropic",
+      "complete",
+      models.model,
+    );
   }
 
   async complete(prompt: string, opts: CompleteOptions = {}): Promise<string> {
@@ -29,14 +42,23 @@ export class AnthropicProvider implements AIProvider {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "claude-3-5-haiku-latest",
+          model: this.completeModel,
           max_tokens: opts.maxTokens ?? 4096,
           temperature: opts.temperature ?? 0.2,
           messages: [{ role: "user", content: prompt }],
         }),
       });
       if (!res.ok) {
-        throw new Error(`${res.status} ${await res.text()}`);
+        const body = await res.text();
+        if (isModelUnavailable(res.status, body)) {
+          throw new Error(
+            modelUnavailableMessage(
+              this.completeModel,
+              MODEL_ENV.anthropic.complete,
+            ),
+          );
+        }
+        throw new Error(String(res.status));
       }
       const json = (await res.json()) as {
         content?: Array<{ type?: string; text?: string }>;

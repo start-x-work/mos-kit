@@ -1,4 +1,11 @@
 import { AIError } from "../errors";
+import {
+  isModelUnavailable,
+  MODEL_ENV,
+  modelUnavailableMessage,
+  type ProviderModelOverrides,
+  resolveModelName,
+} from "./models";
 import type { AIProvider, CompleteOptions } from "./provider";
 
 function readEnv(name: string): string | undefined {
@@ -8,15 +15,31 @@ function readEnv(name: string): string | undefined {
   return processEnv?.[name];
 }
 
+function unavailableOrStatus(
+  status: number,
+  body: string,
+  modelName: string,
+  envName: string,
+): Error {
+  if (isModelUnavailable(status, body)) {
+    return new Error(modelUnavailableMessage(modelName, envName));
+  }
+  return new Error(String(status));
+}
+
 export class OpenAIProvider implements AIProvider {
   private apiKey: string;
+  private completeModel: string;
+  private embedModel: string;
 
-  constructor(apiKey?: string) {
+  constructor(apiKey?: string, models: ProviderModelOverrides = {}) {
     const resolved = apiKey ?? readEnv("OPENAI_API_KEY");
     if (!resolved) {
       throw new AIError("OPENAI_API_KEY is required");
     }
     this.apiKey = resolved;
+    this.completeModel = resolveModelName("openai", "complete", models.model);
+    this.embedModel = resolveModelName("openai", "embed", models.embedModel);
   }
 
   async complete(prompt: string, opts: CompleteOptions = {}): Promise<string> {
@@ -28,7 +51,7 @@ export class OpenAIProvider implements AIProvider {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "gpt-4o-mini",
+          model: this.completeModel,
           temperature: opts.temperature ?? 0.2,
           max_tokens: opts.maxTokens,
           response_format: opts.json ? { type: "json_object" } : undefined,
@@ -36,7 +59,12 @@ export class OpenAIProvider implements AIProvider {
         }),
       });
       if (!res.ok) {
-        throw new Error(`${res.status} ${await res.text()}`);
+        throw unavailableOrStatus(
+          res.status,
+          await res.text(),
+          this.completeModel,
+          MODEL_ENV.openai.complete,
+        );
       }
       const json = (await res.json()) as {
         choices?: Array<{ message?: { content?: string } }>;
@@ -58,12 +86,17 @@ export class OpenAIProvider implements AIProvider {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "text-embedding-3-small",
+          model: this.embedModel,
           input: texts,
         }),
       });
       if (!res.ok) {
-        throw new Error(`${res.status} ${await res.text()}`);
+        throw unavailableOrStatus(
+          res.status,
+          await res.text(),
+          this.embedModel,
+          MODEL_ENV.openai.embed,
+        );
       }
       const json = (await res.json()) as {
         data?: Array<{ embedding?: number[] }>;

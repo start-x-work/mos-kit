@@ -1,7 +1,20 @@
 export * from "./ai";
 export * from "./decision-record";
 export * from "./errors";
-export { type FetchedPage, fetchPage, resolveFromUrl } from "./http/fetch-page";
+export {
+  type FetchedPage,
+  type FetchPageOptions,
+  fetchPage,
+  resolveFromUrl,
+} from "./http/fetch-page";
+export {
+  assertPublicHttpsUrl,
+  assertPublicUrl,
+  type FollowRedirectsOptions,
+  fetchFollowingPublicRedirects,
+  isPrivateOrLoopbackHost,
+  type PublicUrlOptions,
+} from "./http/safe-fetch";
 export { type Format, normalizeFormat } from "./output/format";
 export { render } from "./output/render";
 export type { ReadOnlyPlatform } from "./platform-base";
